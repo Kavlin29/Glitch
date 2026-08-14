@@ -1,0 +1,1008 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-6HZ0FXY333"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+
+    gtag('config', 'G-6HZ0FXY333');
+  </script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Anti-Gravity Physics & Logic Engine (AG-PLE) Portal</title>
+  
+  <!-- Cyberpunk Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --bg-dark: #050508;
+      --primary-neon: #39FF14;     /* Neon Green */
+      --accent-neon: #00F0FF;      /* Neon Cyan */
+      --danger-neon: #FF007F;      /* Neon Pink/Red */
+      --panel-bg: rgba(10, 10, 18, 0.75);
+      --font-header: 'Orbitron', sans-serif;
+      --font-mono: 'Share Tech Mono', monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+    }
+
+    body {
+      background-color: var(--bg-dark);
+      color: #E2E8F0;
+      font-family: var(--font-mono);
+      overflow: hidden;
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      position: relative;
+    }
+
+    /* Background Particle Canvas */
+    #bg-canvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    /* Cyber Scanline effect overlay */
+    .scanlines {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(
+        rgba(18, 16, 16, 0) 50%, 
+        rgba(0, 0, 0, 0.25) 50%
+      ), linear-gradient(
+        90deg,
+        rgba(255, 0, 0, 0.06),
+        rgba(0, 255, 0, 0.02),
+        rgba(0, 0, 255, 0.06)
+      );
+      background-size: 100% 4px, 6px 100%;
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    /* Sections - Absolute Center Overlays */
+    .flow-section {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      max-width: 1200px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      z-index: 10;
+      transition: opacity 0.8s cubic-bezier(0.4, 0, 0.2, 1), transform 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+      opacity: 0;
+      transform: scale(0.95) translateY(10px);
+      pointer-events: none;
+    }
+
+    .flow-section.active {
+      opacity: 1;
+      transform: scale(1) translateY(0);
+      pointer-events: auto;
+    }
+
+    /* Glassmorphic Panel Container */
+    .cyber-panel {
+      background: var(--panel-bg);
+      border: 1px solid rgba(0, 240, 255, 0.15);
+      box-shadow: 0 0 30px rgba(0, 240, 255, 0.05), inset 0 0 15px rgba(0, 240, 255, 0.05);
+      backdrop-filter: blur(12px);
+      border-radius: 8px;
+      padding: 40px;
+      width: 100%;
+      max-width: 480px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+      position: relative;
+    }
+
+    .cyber-panel::before {
+      content: '';
+      position: absolute;
+      top: -1px;
+      left: 20px;
+      right: 20px;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--accent-neon), transparent);
+    }
+
+    /* Title Screen Styling */
+    .title-wrapper {
+      text-align: center;
+      animation: float 6s ease-in-out infinite;
+      z-index: 5;
+    }
+
+    @keyframes float {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-15px) rotate(0.5deg); }
+    }
+
+    .giant-title {
+      font-family: var(--font-header);
+      font-size: 3.5rem;
+      font-weight: 900;
+      line-height: 0.95;
+      letter-spacing: 2px;
+      background: linear-gradient(135deg, #FFF 20%, var(--accent-neon) 60%, var(--primary-neon) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-shadow: 0 0 20px rgba(0, 240, 255, 0.3);
+      margin-bottom: 10px;
+      text-transform: uppercase;
+    }
+
+    .sub-telemetry {
+      font-family: var(--font-mono);
+      font-size: 0.9rem;
+      color: var(--accent-neon);
+      letter-spacing: 4px;
+      text-transform: uppercase;
+      opacity: 0.8;
+      margin-bottom: 40px;
+    }
+
+    /* Cyber Button Standard */
+    .cyber-btn {
+      font-family: var(--font-header);
+      font-weight: 700;
+      font-size: 1.1rem;
+      color: var(--primary-neon);
+      background: transparent;
+      border: 1px solid var(--primary-neon);
+      padding: 16px 36px;
+      border-radius: 4px;
+      cursor: pointer;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      transition: all 0.3s ease;
+      box-shadow: 0 0 10px rgba(57, 255, 20, 0.1);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .cyber-btn:hover {
+      background: var(--primary-neon);
+      color: #000;
+      box-shadow: 0 0 25px rgba(57, 255, 20, 0.4);
+      transform: translateY(-2px);
+    }
+
+    .cyber-btn:active {
+      transform: translateY(1px);
+    }
+
+    /* Stage 2 - Authentication Elements */
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .form-label {
+      font-size: 0.85rem;
+      color: var(--accent-neon);
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+    }
+
+    .cyber-input {
+      font-family: var(--font-mono);
+      background: rgba(0, 0, 0, 0.5);
+      border: 1px solid rgba(0, 240, 255, 0.2);
+      border-radius: 4px;
+      padding: 12px 16px;
+      color: #FFF;
+      font-size: 1rem;
+      outline: none;
+      transition: all 0.3s ease;
+    }
+
+    .cyber-input:focus {
+      border-color: var(--accent-neon);
+      box-shadow: 0 0 12px rgba(0, 240, 255, 0.2);
+    }
+
+    /* Avatar Grid */
+    .avatar-label {
+      font-size: 0.85rem;
+      color: var(--accent-neon);
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+
+    .avatar-grid {
+      display: flex;
+      justify-content: space-around;
+      gap: 15px;
+    }
+
+    .avatar-option {
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.1);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-size: 2rem;
+      cursor: pointer;
+      background: rgba(255, 255, 255, 0.02);
+      transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+
+    .avatar-option:hover {
+      transform: scale(1.1);
+      border-color: rgba(0, 240, 255, 0.4);
+    }
+
+    .avatar-option.selected {
+      border-color: var(--accent-neon);
+      background: rgba(0, 240, 255, 0.1);
+      box-shadow: 0 0 20px rgba(0, 240, 255, 0.3);
+      transform: scale(1.15);
+    }
+
+    .auth-toggle-link {
+      font-size: 0.8rem;
+      color: #718096;
+      text-align: center;
+      cursor: pointer;
+      transition: color 0.2s ease;
+    }
+
+    .auth-toggle-link:hover {
+      color: var(--accent-neon);
+      text-decoration: underline;
+    }
+
+    /* Stage 3 - Dashboard Styling */
+    .dashboard-container {
+      width: 100%;
+      max-width: 1000px;
+      display: grid;
+      grid-template-columns: 300px 1fr;
+      gap: 30px;
+      z-index: 5;
+    }
+
+    .side-profile-panel {
+      background: var(--panel-bg);
+      border: 1px solid rgba(0, 240, 255, 0.15);
+      border-radius: 8px;
+      padding: 30px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 20px;
+      backdrop-filter: blur(12px);
+    }
+
+    .dashboard-avatar {
+      width: 90px;
+      height: 90px;
+      border-radius: 50%;
+      background: rgba(0, 240, 255, 0.05);
+      border: 3px solid var(--accent-neon);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-size: 3rem;
+      box-shadow: 0 0 25px rgba(0, 240, 255, 0.2);
+    }
+
+    .user-name-tag {
+      font-family: var(--font-header);
+      font-weight: 700;
+      font-size: 1.4rem;
+      color: #FFF;
+      letter-spacing: 1px;
+      text-align: center;
+    }
+
+    .stat-badge {
+      width: 100%;
+      background: rgba(0, 0, 0, 0.4);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      border-radius: 6px;
+      padding: 12px;
+      text-align: center;
+      font-family: var(--font-mono);
+    }
+
+    .stat-badge-title {
+      font-size: 0.75rem;
+      color: #718096;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+
+    .stat-badge-value {
+      font-size: 1.5rem;
+      font-weight: bold;
+      color: var(--primary-neon);
+      text-shadow: 0 0 10px rgba(57, 255, 20, 0.2);
+    }
+
+    /* Level Map Grid Layout */
+    .map-panel {
+      background: var(--panel-bg);
+      border: 1px solid rgba(0, 240, 255, 0.15);
+      border-radius: 8px;
+      padding: 30px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      backdrop-filter: blur(12px);
+    }
+
+    .map-header {
+      font-family: var(--font-header);
+      font-size: 1.3rem;
+      color: var(--accent-neon);
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+      padding-bottom: 10px;
+      letter-spacing: 1.5px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .grid-layout {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+      gap: 20px;
+    }
+
+    .level-card {
+      background: rgba(5, 5, 8, 0.6);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 6px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      height: 180px;
+      transition: all 0.3s ease;
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .level-card::after {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: 0%;
+      height: 3px;
+      background: var(--accent-neon);
+      transition: width 0.3s ease;
+    }
+
+    .level-card:hover {
+      border-color: var(--accent-neon);
+      box-shadow: 0 0 15px rgba(0, 240, 255, 0.15);
+      transform: translateY(-3px);
+    }
+
+    .level-card:hover::after {
+      width: 100%;
+    }
+
+    .level-num {
+      font-family: var(--font-header);
+      font-size: 0.8rem;
+      color: var(--accent-neon);
+      font-weight: bold;
+      letter-spacing: 1px;
+    }
+
+    .level-title {
+      font-family: var(--font-header);
+      font-size: 1rem;
+      font-weight: 700;
+      color: #FFF;
+      margin: 8px 0;
+    }
+
+    .level-desc {
+      font-size: 0.75rem;
+      color: #718096;
+      line-height: 1.3;
+    }
+
+    .simulate-score-btn {
+      margin-top: 10px;
+      background: rgba(0, 240, 255, 0.1);
+      border: 1px solid var(--accent-neon);
+      color: var(--accent-neon);
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      padding: 6px 12px;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .simulate-score-btn:hover {
+      background: var(--accent-neon);
+      color: #000;
+      box-shadow: 0 0 10px rgba(0, 240, 255, 0.3);
+    }
+
+    /* Float alert indicator for high scores */
+    .score-alert {
+      position: fixed;
+      bottom: 30px;
+      right: 30px;
+      background: var(--primary-neon);
+      color: #000;
+      font-family: var(--font-header);
+      font-weight: bold;
+      padding: 15px 25px;
+      border-radius: 4px;
+      box-shadow: 0 0 20px rgba(57, 255, 20, 0.4);
+      z-index: 100;
+      opacity: 0;
+      transform: translateY(20px);
+      transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      pointer-events: none;
+    }
+
+    .score-alert.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .header-btn {
+      background: transparent;
+      border: 1px solid var(--danger-neon);
+      color: var(--danger-neon);
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      padding: 6px 14px;
+      border-radius: 4px;
+      cursor: pointer;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      transition: all 0.3s ease;
+    }
+
+    .header-btn:hover {
+      background: var(--danger-neon);
+      color: #FFF;
+      box-shadow: 0 0 12px rgba(255, 0, 127, 0.3);
+    }
+
+    /* Launch Game portal bottom button */
+    .launch-game-bar {
+      margin-top: 10px;
+      display: flex;
+      justify-content: flex-end;
+    }
+
+    /* Responsive adjustments */
+    @media (max-width: 768px) {
+      body {
+        overflow-y: auto;
+      }
+      .dashboard-container {
+        grid-template-columns: 1fr;
+        padding-bottom: 40px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Cyber Scanline Effect overlay -->
+  <div class="scanlines"></div>
+
+  <!-- Background Particle network -->
+  <canvas id="bg-canvas"></canvas>
+
+  <!-- High Score notification banner -->
+  <div id="score-banner" class="score-alert">CRITICAL DATA CAPTURED: +25 HIGH SCORE</div>
+
+  <!-- STAGE 1: TITLE SCREEN -->
+  <div id="stage-title" class="flow-section active">
+    <div class="title-wrapper">
+      <h1 class="giant-title">Anti-Gravity<br>Physics & Logic</h1>
+      <div class="sub-telemetry">Telemetry Module v1.0.8 // AG-PLE</div>
+      <button class="cyber-btn" onclick="enterEngine()">Enter Engine</button>
+    </div>
+  </div>
+
+  <!-- STAGE 2: LITE AUTHENTICATION -->
+  <div id="stage-auth" class="flow-section">
+    <div class="cyber-panel">
+      <h2 id="auth-title" style="font-family: var(--font-header); font-size: 1.5rem; text-align: center; color: var(--accent-neon); letter-spacing: 1.5px;">SECURE ACCESS LOGIN</h2>
+      
+      <!-- Username input -->
+      <div class="form-group">
+        <label class="form-label" for="username-input">Citizen Username</label>
+        <input type="text" id="username-input" class="cyber-input" placeholder="Enter cyber-alias...">
+      </div>
+
+      <!-- Password input -->
+      <div class="form-group">
+        <label class="form-label" for="password-input">Security Cipher Key</label>
+        <input type="password" id="password-input" class="cyber-input" placeholder="••••••••">
+      </div>
+
+      <!-- Avatar choose selection -->
+      <div class="form-group">
+        <div class="avatar-label">Holographic Identity Model</div>
+        <div class="avatar-grid">
+          <div class="avatar-option selected" data-avatar="🤖" onclick="selectAvatar(this)">🤖</div>
+          <div class="avatar-option" data-avatar="👾" onclick="selectAvatar(this)">👾</div>
+          <div class="avatar-option" data-avatar="🕵️‍♂️" onclick="selectAvatar(this)">🕵️‍♂️</div>
+        </div>
+      </div>
+
+      <!-- Submit authentication button -->
+      <button class="cyber-btn" id="auth-btn" style="width: 100%; margin-top: 10px;" onclick="authenticateUser()">INITIALIZE CONNECTION</button>
+
+      <!-- Toggle mode link -->
+      <div class="auth-toggle-link" id="auth-toggle" onclick="toggleAuthMode()">No profile database? Construct new profile</div>
+    </div>
+  </div>
+
+  <!-- STAGE 3: DASHBOARD & PROGRESSION MAP -->
+  <div id="stage-dashboard" class="flow-section">
+    <div class="dashboard-container">
+      
+      <!-- Side Profile panel info -->
+      <aside class="side-profile-panel">
+        <div class="dashboard-avatar" id="profile-avatar">🤖</div>
+        <div class="user-name-tag" id="profile-username">GUEST_CITIZEN</div>
+        
+        <div class="stat-badge">
+          <div class="stat-badge-title">Captured High Score</div>
+          <div class="stat-badge-value" id="profile-score">0000</div>
+        </div>
+
+        <div class="stat-badge">
+          <div class="stat-badge-title">Clearance Level</div>
+          <div class="stat-badge-value" style="color: var(--accent-neon); text-shadow: 0 0 10px rgba(0, 240, 255, 0.2);" id="profile-clearance">LVL 1</div>
+        </div>
+
+        <button class="header-btn" style="width: 100%; margin-top: auto;" onclick="logoutCitizen()">Disconnect Terminal</button>
+      </aside>
+
+      <!-- Level Progression maps grid -->
+      <main class="map-panel">
+        <header class="map-header">
+          <span>PROGRESSION MATRIX</span>
+          <button class="cyber-btn" style="font-size: 0.8rem; padding: 8px 18px;" onclick="window.location.href='/'">Launch Simulation Engine</button>
+        </header>
+
+        <div class="grid-layout">
+          <!-- Level 1 -->
+          <div class="level-card" onclick="playAudio('click')">
+            <div>
+              <div class="level-num">NODE 01 // ACTIVE</div>
+              <h3 class="level-title">Secure Core</h3>
+              <p class="level-desc">Watch for vertical grid fences. Gravity waves fluctuate normally.</p>
+            </div>
+            <button class="simulate-score-btn" onclick="event.stopPropagation(); simulateLevelComplete(1)">Simulate Win (+25)</button>
+          </div>
+
+          <!-- Level 2 -->
+          <div class="level-card" onclick="playAudio('click')">
+            <div>
+              <div class="level-num">NODE 02 // ACCESS CHECK</div>
+              <h3 class="level-title">Crypto Vault</h3>
+              <p class="level-desc">Lateral wind drift patterns active. Frictional forces will slide left.</p>
+            </div>
+            <button class="simulate-score-btn" onclick="event.stopPropagation(); simulateLevelComplete(2)">Simulate Win (+50)</button>
+          </div>
+
+          <!-- Level 3 -->
+          <div class="level-card" onclick="playAudio('click')">
+            <div>
+              <div class="level-num">NODE 03 // CLASSIFIED</div>
+              <h3 class="level-title">Neural Net</h3>
+              <p class="level-desc">Strong gravitational gravity field lines. Upward propulsion is critical.</p>
+            </div>
+            <button class="simulate-score-btn" onclick="event.stopPropagation(); simulateLevelComplete(3)">Simulate Win (+100)</button>
+          </div>
+        </div>
+
+        <div class="launch-game-bar">
+          <span style="font-size: 0.8rem; color: #718096; align-self: center;">Select a progression node above or run the simulation engine to play!</span>
+        </div>
+      </main>
+
+    </div>
+  </div>
+
+  <script>
+    // Web Audio API Synthesizer Context
+    let audioCtx = null;
+
+    function initAudioContext() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+    }
+
+    // Programmatic Sound synthesis engine
+    function playAudio(type) {
+      try {
+        initAudioContext();
+        if (!audioCtx) return;
+        const now = audioCtx.currentTime;
+        const dest = audioCtx.destination;
+
+        if (type === 'click') {
+          // Cyber Click
+          let osc = audioCtx.createOscillator();
+          let gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(800, now);
+          osc.frequency.exponentialRampToValueAtTime(100, now + 0.08);
+          gain.gain.setValueAtTime(0.05, now);
+          gain.gain.exponentialRampToValueAtTime(1e-4, now + 0.08);
+          osc.connect(gain);
+          gain.connect(dest);
+          osc.start(now);
+          osc.stop(now + 0.08);
+        } else if (type === 'confirm') {
+          // Success Chime
+          [523.25, 659.25, 783.99].forEach((freq, idx) => {
+            let osc = audioCtx.createOscillator();
+            let gain = audioCtx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(freq, now + idx * 0.06);
+            gain.gain.setValueAtTime(0.04, now + idx * 0.06);
+            gain.gain.exponentialRampToValueAtTime(1e-4, now + idx * 0.06 + 0.15);
+            osc.connect(gain);
+            gain.connect(dest);
+            osc.start(now + idx * 0.06);
+            osc.stop(now + idx * 0.06 + 0.2);
+          });
+        } else if (type === 'bass-sweep') {
+          // Entrance Sweep
+          let osc = audioCtx.createOscillator();
+          let gain = audioCtx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(150, now);
+          osc.frequency.linearRampToValueAtTime(40, now + 0.6);
+          gain.gain.setValueAtTime(0.12, now);
+          gain.gain.exponentialRampToValueAtTime(1e-4, now + 0.6);
+          osc.connect(gain);
+          gain.connect(dest);
+          osc.start(now);
+          osc.stop(now + 0.6);
+        } else if (type === 'score') {
+          // Coin/Score increase chime
+          [587.33, 880, 1174.66].forEach((freq, idx) => {
+            let osc = audioCtx.createOscillator();
+            let gain = audioCtx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, now + idx * 0.08);
+            gain.gain.setValueAtTime(0.06, now + idx * 0.08);
+            gain.gain.exponentialRampToValueAtTime(1e-4, now + idx * 0.08 + 0.25);
+            osc.connect(gain);
+            gain.connect(dest);
+            osc.start(now + idx * 0.08);
+            osc.stop(now + idx * 0.08 + 0.35);
+          });
+        }
+      } catch (err) {
+        console.warn("Web Audio blocked by browser policy:", err);
+      }
+    }
+
+    // ----------------------------------------------------
+    // BACKGROUND CANVAS PARTICLE ANIMATION ENGINE
+    // ----------------------------------------------------
+    const canvas = document.getElementById('bg-canvas');
+    const ctx = canvas.getContext('2d');
+    let particles = [];
+
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    class Particle {
+      constructor() {
+        this.reset();
+        this.y = Math.random() * canvas.height; // Spread initially
+      }
+
+      reset() {
+        this.x = Math.random() * canvas.width;
+        this.y = canvas.height + 20;
+        this.size = Math.random() * 2 + 1;
+        this.vy = -(Math.random() * 0.8 + 0.2); // Slow upward float
+        this.vx = (Math.random() - 0.5) * 0.3;  // Minor drift
+        this.color = Math.random() < 0.5 ? 'rgba(0, 240, 255, 0.15)' : 'rgba(57, 255, 20, 0.12)';
+      }
+
+      update() {
+        this.y += this.vy;
+        this.x += this.vx;
+        if (this.y < -10 || this.x < -10 || this.x > canvas.width + 10) {
+          this.reset();
+        }
+      }
+
+      draw() {
+        ctx.fillStyle = this.color;
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // Pre-initialize particles
+    const particleCount = 70;
+    for (let i = 0; i < particleCount; i++) {
+      particles.push(new Particle());
+    }
+
+    function animateParticles() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      
+      // Draw grid lines
+      ctx.strokeStyle = 'rgba(0, 240, 255, 0.015)';
+      ctx.lineWidth = 1;
+      const gridSize = 60;
+      for (let x = 0; x < canvas.width; x += gridSize) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke();
+      }
+      for (let y = 0; y < canvas.height; y += gridSize) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke();
+      }
+
+      // Draw and update float particles
+      for (let p of particles) {
+        p.update();
+        p.draw();
+      }
+      requestAnimationFrame(animateParticles);
+    }
+    animateParticles();
+
+    // ----------------------------------------------------
+    // NAVIGATION & STAGE ROUTING CONTROL
+    // ----------------------------------------------------
+    let isRegisterMode = false;
+    let selectedAvatarChar = '🤖';
+
+    function showSection(sectionId) {
+      document.querySelectorAll('.flow-section').forEach(sec => {
+        sec.classList.remove('active');
+      });
+      document.getElementById(sectionId).classList.add('active');
+    }
+
+    function enterEngine() {
+      playAudio('bass-sweep');
+      
+      // Request Fullscreen
+      try {
+        if (document.documentElement.requestFullscreen) {
+          document.documentElement.requestFullscreen();
+        } else if (document.documentElement.mozRequestFullScreen) { // Firefox
+          document.documentElement.mozRequestFullScreen();
+        } else if (document.documentElement.webkitRequestFullscreen) { // Chrome, Safari, Opera
+          document.documentElement.webkitRequestFullscreen();
+        }
+      } catch (err) {
+        console.warn("Fullscreen request blocked by browser security configs:", err);
+      }
+
+      // Transition to Auth
+      setTimeout(() => {
+        const storedUser = localStorage.getItem('AG_USER_DATA');
+        if (storedUser) {
+          // If already registered/logged in, head straight to Dashboard
+          loadUserProfile();
+          showSection('stage-dashboard');
+          playAudio('confirm');
+        } else {
+          showSection('stage-auth');
+        }
+      }, 500);
+    }
+
+    // ----------------------------------------------------
+    // AUTHENTICATION LOGIC (LOCALSTORAGE PERSISTENCE)
+    // ----------------------------------------------------
+    function selectAvatar(element) {
+      playAudio('click');
+      document.querySelectorAll('.avatar-option').forEach(el => el.classList.remove('selected'));
+      element.classList.add('selected');
+      selectedAvatarChar = element.getAttribute('data-avatar');
+    }
+
+    function toggleAuthMode() {
+      playAudio('click');
+      isRegisterMode = !isRegisterMode;
+      const title = document.getElementById('auth-title');
+      const toggle = document.getElementById('auth-toggle');
+      const btn = document.getElementById('auth-btn');
+
+      if (isRegisterMode) {
+        title.innerText = "CONSTRUCT NEW CITIZEN PROFILE";
+        btn.innerText = "REGISTER & SECURE ACCESS";
+        toggle.innerText = "Already registered? Verify existing encryption";
+      } else {
+        title.innerText = "SECURE ACCESS LOGIN";
+        btn.innerText = "INITIALIZE CONNECTION";
+        toggle.innerText = "No profile database? Construct new profile";
+      }
+    }
+
+    function authenticateUser() {
+      const usernameInput = document.getElementById('username-input').value.trim();
+      const passwordInput = document.getElementById('password-input').value.trim();
+
+      if (!usernameInput || !passwordInput) {
+        playAudio('click');
+        alert("SECURITY ALERT: Fields cannot remain vacant.");
+        return;
+      }
+
+      if (isRegisterMode) {
+        // Sign Up
+        const userObj = {
+          username: usernameInput,
+          password: passwordInput, // Plaintext since it's mock localstorage
+          avatar: selectedAvatarChar,
+          highScore: 0,
+          clearance: 1
+        };
+        localStorage.setItem('AG_USER_DATA', JSON.stringify(userObj));
+        playAudio('confirm');
+        
+        loadUserProfile();
+        showSection('stage-dashboard');
+      } else {
+        // Login
+        const storedData = localStorage.getItem('AG_USER_DATA');
+        if (!storedData) {
+          playAudio('click');
+          alert("DATABASE ERROR: Cipher file not found. Please register first.");
+          return;
+        }
+        const userObj = JSON.parse(storedData);
+        if (userObj.username === usernameInput && userObj.password === passwordInput) {
+          // Success
+          playAudio('confirm');
+          loadUserProfile();
+          showSection('stage-dashboard');
+        } else {
+          playAudio('click');
+          alert("SECURITY FAILURE: Authentication credentials mismatch.");
+        }
+      }
+    }
+
+    function logoutCitizen() {
+      playAudio('bass-sweep');
+      localStorage.removeItem('AG_USER_DATA');
+      
+      // Clean inputs
+      document.getElementById('username-input').value = "";
+      document.getElementById('password-input').value = "";
+      
+      // Reset Fullscreen if exit supported
+      try {
+        if (document.exitFullscreen) document.exitFullscreen();
+      } catch (e) {}
+
+      showSection('stage-title');
+    }
+
+    // ----------------------------------------------------
+    // PROFILE LOAD & SCORE MATRIX UPDATING
+    // ----------------------------------------------------
+    function loadUserProfile() {
+      const storedData = localStorage.getItem('AG_USER_DATA');
+      if (!storedData) return;
+
+      const userObj = JSON.parse(storedData);
+      
+      // Update UI elements
+      document.getElementById('profile-avatar').innerText = userObj.avatar;
+      document.getElementById('profile-username').innerText = userObj.username.toUpperCase();
+      document.getElementById('profile-score').innerText = userObj.highScore.toString().padStart(4, '0');
+      document.getElementById('profile-clearance').innerText = `LVL ${userObj.clearance || 1}`;
+
+      // Update progression UI mapping based on clearance level
+      document.querySelectorAll('.level-card').forEach((card, idx) => {
+        if (idx + 1 > userObj.clearance) {
+          card.style.opacity = '0.4';
+          card.style.pointerEvents = 'none';
+          const badge = card.querySelector('.level-num');
+          if (badge) badge.innerText = `NODE 0${idx+1} // LOCKED`;
+        } else {
+          card.style.opacity = '1';
+          card.style.pointerEvents = 'auto';
+          const badge = card.querySelector('.level-num');
+          if (badge) badge.innerText = `NODE 0${idx+1} // ACTIVE`;
+        }
+      });
+    }
+
+    function saveScore(newScore) {
+      const storedData = localStorage.getItem('AG_USER_DATA');
+      if (!storedData) return;
+
+      const userObj = JSON.parse(storedData);
+      userObj.highScore += newScore;
+
+      // Logic to auto-advance clearance level as score increases
+      if (userObj.highScore >= 175) {
+        userObj.clearance = 3;
+      } else if (userObj.highScore >= 50) {
+        userObj.clearance = 2;
+      } else {
+        userObj.clearance = 1;
+      }
+
+      localStorage.setItem('AG_USER_DATA', JSON.stringify(userObj));
+      loadUserProfile();
+
+      // Show float notification banner
+      const banner = document.getElementById('score-banner');
+      banner.innerText = `CRITICAL DATA CAPTURED: +${newScore} SCORE`;
+      banner.classList.add('show');
+      playAudio('score');
+      
+      setTimeout(() => {
+        banner.classList.remove('show');
+      }, 2500);
+    }
+
+    function simulateLevelComplete(levelNum) {
+      let scoreReward = 25;
+      if (levelNum === 2) scoreReward = 50;
+      if (levelNum === 3) scoreReward = 100;
+      
+      saveScore(scoreReward);
+    }
+  </script>
+</body>
+</html>

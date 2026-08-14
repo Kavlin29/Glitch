@@ -1,0 +1,6 @@
+{
+  "name": "gravity-glitch-neon-override",
+  "cleanUrls": true,
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist"
+}
